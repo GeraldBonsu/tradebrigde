@@ -8,65 +8,57 @@ import { cn } from '../lib/cn'
 
 export default function OrderList() {
   const navigate = useNavigate()
-  const { getBuyerOrders, getProduct, getSeller } = useApp()
-  const orders = getBuyerOrders()
+  const { getSellerTransactions, currentUser } = useApp()
+  const transactions = getSellerTransactions()
 
   return (
     <AppShell>
-      <TopBar title="My Orders" />
+      <TopBar title="Transactions" />
 
       <div className="px-4 py-4">
-        {orders.length === 0 ? (
+        {transactions.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 text-center">
-            <span className="text-5xl mb-3">📦</span>
-            <p className="font-display font-bold text-ink">No orders yet</p>
-            <p className="text-sm text-ink-muted mt-1">Browse products and make your first purchase</p>
+            <span className="text-5xl mb-3">💸</span>
+            <p className="font-display font-bold text-ink">No transactions yet</p>
+            <p className="text-sm text-ink-muted mt-1">Share a payment link to receive your first payment</p>
             <button
-              onClick={() => navigate('/')}
+              onClick={() => navigate('/seller/new')}
               className="mt-4 text-terra-500 font-semibold text-sm hover:underline"
             >
-              Browse now →
+              Create a link →
             </button>
           </div>
         ) : (
           <div className="space-y-3">
-            {orders.map(order => {
-              const product = getProduct(order.productId)
-              const seller = getSeller(order.sellerId)
-              const statusInfo = STATUS_LABELS[order.status] || STATUS_LABELS.held
+            {transactions.map(txn => {
+              const statusInfo = STATUS_LABELS[txn.status] || STATUS_LABELS.held
 
               return (
                 <button
-                  key={order.id}
-                  onClick={() => navigate(`/orders/${order.id}`)}
+                  key={txn.id}
+                  onClick={() => navigate(`/orders/${txn.id}`)}
                   className="w-full text-left bg-white rounded-2xl shadow-card border border-sand-100 p-4 flex gap-3 hover:shadow-card-hover active:scale-[0.99] transition-all"
                 >
-                  {product && (
-                    <img
-                      src={product.images[0]}
-                      alt={product.title}
-                      className="h-16 w-16 rounded-xl object-cover flex-shrink-0"
-                    />
-                  )}
+                  <div className="h-12 w-12 rounded-xl bg-sand-100 flex items-center justify-center flex-shrink-0 font-display font-bold text-ink-muted text-sm">
+                    {txn.buyerName.split(' ')[0][0]}{txn.buyerName.split(' ')[1]?.[0] || ''}
+                  </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-medium text-ink text-sm leading-snug line-clamp-2">
-                      {product?.title || 'Unknown product'}
-                    </p>
-                    <p className="text-xs text-ink-muted mt-0.5">{seller?.shopName}</p>
-                    <div className="flex items-center gap-2 mt-2">
+                    <p className="font-medium text-ink text-sm leading-snug truncate">{txn.description}</p>
+                    <p className="text-xs text-ink-muted mt-0.5">{txn.buyerName}</p>
+                    <div className="flex items-center gap-2 mt-1.5">
                       <span className={cn('text-[10px] font-semibold px-2 py-0.5 rounded-full', statusInfo.color)}>
                         {statusInfo.label}
                       </span>
                       <span className="text-[10px] text-ink-light">
-                        {new Date(order.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                        {new Date(txn.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
                       </span>
                     </div>
                   </div>
-                  <div className="flex-shrink-0 text-right">
+                  <div className="flex-shrink-0 text-right flex flex-col items-end justify-between">
                     <p className="font-display font-bold text-terra-500 text-base">
-                      {formatCurrency(order.grossAmount, order.country)}
+                      {formatCurrency(txn.totalPaid, txn.country)}
                     </p>
-                    <svg viewBox="0 0 16 16" fill="none" className="h-4 w-4 text-ink-light ml-auto mt-2">
+                    <svg viewBox="0 0 16 16" fill="none" className="h-4 w-4 text-ink-light">
                       <path d="M6 3l5 5-5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   </div>

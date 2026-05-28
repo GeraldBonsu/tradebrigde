@@ -11,33 +11,35 @@ import { calculateFees, initiatePayment } from '../lib/escrow'
 import { cn } from '../lib/cn'
 
 export default function EscrowCheckout() {
-  const { id } = useParams()
+  const { linkId } = useParams()
   const navigate = useNavigate()
-  const { getProduct, getSeller, addOrder } = useApp()
+  const { getLink, addTransaction } = useApp()
 
-  const product = getProduct(id)
-  const seller = product ? getSeller(product.sellerId) : null
+  const link = getLink(linkId)
 
   const [step, setStep] = useState(1)
+  const [buyerName, setBuyerName] = useState('')
   const [selectedProvider, setSelectedProvider] = useState(null)
   const [phone, setPhone] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  if (!product) {
+  if (!link || link.status !== 'active') {
     return (
-      <AppShell>
-        <div className="flex flex-col items-center justify-center min-h-screen gap-3">
-          <p className="font-display font-bold text-ink">Product not found</p>
-          <Button onClick={() => navigate('/')} variant="outline">Go Home</Button>
+      <AppShell noNav>
+        <TopBar title="Secure Checkout" back />
+        <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3 px-6 text-center">
+          <span className="text-5xl">😕</span>
+          <p className="font-display font-bold text-ink">Payment link unavailable</p>
+          <p className="text-sm text-ink-muted">This link has expired, been cancelled, or already paid.</p>
         </div>
       </AppShell>
     )
   }
 
-  const countryCode = product.country
+  const countryCode = link.country
   const providers = getProviders(countryCode)
-  const fees = calculateFees(product.price)
+  const fees = calculateFees(link.amount)
 
   async function handleConfirm() {
     if (!selectedProvider || !phone.trim()) {
@@ -48,14 +50,13 @@ export default function EscrowCheckout() {
     setLoading(true)
     try {
       await initiatePayment({ phone, provider: selectedProvider, amount: fees.total, countryCode })
-      const order = addOrder({
-        productId: product.id,
-        sellerId: product.sellerId,
+      const txn = addTransaction({
+        linkId: link.id,
+        buyerName: buyerName.trim() || 'Anonymous',
+        buyerPhone: phone,
         paymentProvider: providers.find(p => p.id === selectedProvider)?.name || selectedProvider,
-        phone,
-        country: countryCode,
       })
-      navigate('/confirm', { state: { orderId: order.id } })
+      navigate('/confirm', { state: { txnId: txn.id } })
     } catch {
       setError('Payment failed. Please try again.')
     } finally {
@@ -68,25 +69,44 @@ export default function EscrowCheckout() {
       <TopBar title="Secure Checkout" back />
 
       <div className="px-4 pt-4 pb-8">
-        {/* Stepper */}
         <EscrowStepper currentStep={0} />
 
         {step === 1 ? (
           <>
-            {/* Product summary */}
-            <div className="mt-5 flex items-center gap-3 bg-white rounded-2xl p-3 shadow-card border border-sand-100">
-              <img src={product.images[0]} alt={product.title} className="h-16 w-16 rounded-xl object-cover flex-shrink-0" />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-ink leading-snug line-clamp-2">{product.title}</p>
-                <p className="text-xs text-ink-muted mt-0.5">{seller?.shopName}</p>
+            {/* Order summary */}
+            <div className="mt-5 bg-white rounded-2xl p-4 shadow-card border border-sand-100">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="h-8 w-8 rounded-xl bg-terra-50 flex items-center justify-center flex-shrink-0">
+                  <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4 text-terra-500">
+                    <path d="M12 2L3 6v5c0 4.375 2.708 8.458 7 9.583C14.292 19.458 17 15.375 17 11V6L12 2z" stroke="currentColor" strokeWidth="1.5" />
+                    <path d="M9 12l2 2 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </div>
+                <span className="text-xs font-medium text-terra-600">Escrow Protected</span>
               </div>
-              <p className="text-terra-500 font-display font-bold text-base flex-shrink-0">
-                {formatCurrency(product.price, countryCode)}
+              <p className="font-display font-semibold text-ink text-sm leading-snug">{link.description}</p>
+              {link.notes && <p className="text-xs text-ink-muted mt-1">{link.notes}</p>}
+              <p className="font-display font-bold text-terra-500 text-lg mt-2">
+                {formatCurrency(fees.total, countryCode)}
               </p>
             </div>
 
-            {/* Payment method */}
+            {/* Buyer name */}
             <div className="mt-5">
+              <label className="block font-display font-semibold text-ink text-sm mb-2">
+                Your name <span className="text-ink-light font-normal">(so the seller knows who paid)</span>
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Kwame Asante"
+                value={buyerName}
+                onChange={e => setBuyerName(e.target.value)}
+                className="w-full h-12 px-4 rounded-xl border border-sand-200 bg-white text-ink text-sm outline-none focus:border-terra-400 focus:ring-2 focus:ring-terra-100 transition-all"
+              />
+            </div>
+
+            {/* Payment method */}
+            <div className="mt-4">
               <h2 className="font-display font-semibold text-ink mb-3">Choose payment method</h2>
               <div className="flex flex-col gap-2">
                 {providers.map(provider => (
@@ -151,18 +171,14 @@ export default function EscrowCheckout() {
           </>
         ) : (
           <>
-            {/* Step 2: Confirm */}
             <div className="mt-5">
-              <h2 className="font-display font-semibold text-ink mb-4">Review your order</h2>
+              <h2 className="font-display font-semibold text-ink mb-4">Review your payment</h2>
 
               {/* Order summary */}
               <div className="bg-white rounded-2xl shadow-card border border-sand-100 overflow-hidden">
-                <div className="flex items-center gap-3 p-4 border-b border-sand-100">
-                  <img src={product.images[0]} alt={product.title} className="h-16 w-16 rounded-xl object-cover flex-shrink-0" />
-                  <div>
-                    <p className="text-sm font-medium text-ink leading-snug">{product.title}</p>
-                    <p className="text-xs text-ink-muted mt-0.5">{seller?.shopName}</p>
-                  </div>
+                <div className="p-4 border-b border-sand-100">
+                  <p className="text-sm font-medium text-ink leading-snug">{link.description}</p>
+                  {buyerName && <p className="text-xs text-ink-muted mt-0.5">Payment by {buyerName}</p>}
                 </div>
 
                 <div className="p-4 space-y-2.5">
@@ -201,7 +217,6 @@ export default function EscrowCheckout() {
                 </button>
               </div>
 
-              {/* Escrow explanation */}
               <EscrowBadge variant="banner" className="mt-4" />
 
               <p className="text-xs text-ink-light text-center mt-3 leading-relaxed px-2">

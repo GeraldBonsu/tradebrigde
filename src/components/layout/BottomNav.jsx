@@ -3,35 +3,24 @@ import { cn } from '../../lib/cn'
 
 const TABS = [
   {
-    id: 'browse',
-    label: 'Browse',
+    id: 'home',
+    label: 'Home',
     href: '/',
     icon: (active) => (
-      <svg viewBox="0 0 24 24" fill={active ? 'none' : 'none'} className="h-6 w-6">
-        <circle cx="11" cy="11" r="7.5" stroke="currentColor" strokeWidth={active ? 2 : 1.5} />
-        <path d="M17 17l3.5 3.5" stroke="currentColor" strokeWidth={active ? 2 : 1.5} strokeLinecap="round" />
+      <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6">
+        <path d="M3 12L12 3l9 9" stroke="currentColor" strokeWidth={active ? 2 : 1.5} strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M5 10v9a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1v-9" stroke="currentColor" strokeWidth={active ? 2 : 1.5} strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     ),
   },
   {
-    id: 'orders',
-    label: 'Orders',
+    id: 'transactions',
+    label: 'Transactions',
     href: '/orders',
     icon: (active) => (
       <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6">
         <rect x="4" y="4" width="16" height="16" rx="3" stroke="currentColor" strokeWidth={active ? 2 : 1.5} />
         <path d="M8 9h8M8 13h6M8 17h4" stroke="currentColor" strokeWidth={active ? 2 : 1.5} strokeLinecap="round" />
-      </svg>
-    ),
-  },
-  {
-    id: 'sell',
-    label: 'Sell',
-    href: '/sell',
-    icon: (active) => (
-      <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6">
-        <rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" strokeWidth={active ? 2 : 1.5} />
-        <path d="M12 8v8M8 12h8" stroke="currentColor" strokeWidth={active ? 2 : 1.5} strokeLinecap="round" />
       </svg>
     ),
   },
@@ -49,7 +38,7 @@ const TABS = [
 ]
 
 function isActive(href, pathname) {
-  if (href === '/') return pathname === '/' || pathname === ''
+  if (href === '/') return pathname === '/' || pathname === '' || pathname.startsWith('/seller')
   return pathname.startsWith(href)
 }
 
@@ -72,12 +61,7 @@ export default function BottomNav() {
               )}
             >
               {tab.icon(active)}
-              <span
-                className={cn(
-                  'text-[10px] font-medium leading-none',
-                  active ? 'text-terra-500' : 'text-ink-light'
-                )}
-              >
+              <span className={cn('text-[10px] font-medium leading-none', active ? 'text-terra-500' : 'text-ink-light')}>
                 {tab.label}
               </span>
             </button>
