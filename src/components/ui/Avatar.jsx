@@ -1,43 +1,24 @@
-import { cn } from '../../lib/cn'
-
-const sizes = {
-  sm: 'h-8 w-8 text-xs',
-  md: 'h-10 w-10 text-sm',
-  lg: 'h-14 w-14 text-lg',
-  xl: 'h-20 w-20 text-2xl',
-}
+import { tk, SANS } from '../../lib/tokens';
 
 function getInitials(name) {
-  return name
-    .split(' ')
-    .slice(0, 2)
-    .map(n => n[0])
-    .join('')
-    .toUpperCase()
+  return name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
 }
 
-const bgColors = ['bg-terra-100 text-terra-700', 'bg-gold-100 text-gold-700', 'bg-forest-100 text-forest-700', 'bg-sand-200 text-ink-soft']
+const tones = [tk.teal, tk.accentDark, '#5B6F4E', '#7A5A3A'];
 
-function colorFor(name) {
-  const idx = name.charCodeAt(0) % bgColors.length
-  return bgColors[idx]
-}
-
-export default function Avatar({ name = '', src, size = 'md', className }) {
+export default function Avatar({ name = '?', size = 44, toneColor }) {
+  const initials = getInitials(name);
+  const bg = toneColor || tones[(name.charCodeAt(0) || 0) % tones.length];
   return (
-    <div
-      className={cn(
-        'rounded-full flex items-center justify-center font-display font-bold flex-shrink-0 overflow-hidden',
-        !src && colorFor(name),
-        sizes[size],
-        className
-      )}
-    >
-      {src ? (
-        <img src={src} alt={name} className="h-full w-full object-cover" />
-      ) : (
-        <span>{getInitials(name)}</span>
-      )}
+    <div style={{
+      width: size, height: size, borderRadius: size * 0.32,
+      background: bg, color: '#fff',
+      display: 'grid', placeItems: 'center',
+      fontWeight: 600, fontSize: size * 0.38,
+      flexShrink: 0, letterSpacing: -0.3,
+      fontFamily: SANS,
+    }}>
+      {initials}
     </div>
-  )
+  );
 }

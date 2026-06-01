@@ -1,131 +1,63 @@
-import { useNavigate } from 'react-router-dom'
-import AppShell from '../components/layout/AppShell'
-import TopBar from '../components/layout/TopBar'
-import Avatar from '../components/ui/Avatar'
-import VerifiedBadge from '../components/ui/VerifiedBadge'
-import { useApp } from '../context/AppContext'
-
-const SETTINGS = [
-  { icon: '🔔', label: 'Notifications', sublabel: 'Order updates, promotions' },
-  { icon: '🌍', label: 'Language', sublabel: 'English' },
-  { icon: '🔒', label: 'Privacy & Security', sublabel: 'Manage your data' },
-  { icon: '💬', label: 'Help & Support', sublabel: 'FAQs, contact us' },
-  { icon: '⭐', label: 'Rate TradeBridge', sublabel: 'Tell us what you think' },
-]
+import { useNavigate } from 'react-router-dom';
+import { useApp } from '../context/AppContext';
+import { MARKETS } from '../data/mockData';
+import { tk, SANS } from '../lib/tokens';
+import { Card, ScreenHeader } from '../components/layout/Screen';
+import Avatar from '../components/ui/Avatar';
+import AppShell from '../components/layout/AppShell';
+import { Wordmark } from '../components/ui/Brandmark';
 
 export default function Profile() {
-  const navigate = useNavigate()
-  const { currentUser, switchRole } = useApp()
+  const navigate = useNavigate();
+  const { selectedMarket, user } = useApp();
+  const mk = selectedMarket || 'GH';
+  const m = MARKETS[mk];
+  const displayName = user?.name || m.seller.name;
 
   return (
     <AppShell>
-      <TopBar title="Profile" />
-
-      <div className="px-4 py-4 space-y-4">
-        {/* User card */}
-        <div className="bg-white rounded-3xl shadow-card border border-sand-100 p-5">
-          <div className="flex items-center gap-4">
-            <Avatar name={currentUser.name} size="xl" />
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2">
-                <h2 className="font-display font-bold text-xl text-ink truncate">{currentUser.name}</h2>
-                {currentUser.verified && <VerifiedBadge size="icon" />}
-              </div>
-              <p className="text-sm text-ink-muted mt-0.5">{currentUser.phone}</p>
-              <p className="text-xs text-ink-muted">
-                {currentUser.city}, {currentUser.country === 'GH' ? '🇬🇭 Ghana' : '🇹🇿 Tanzania'}
-              </p>
-            </div>
-          </div>
-
-          {currentUser.isSeller && (
-            <div className="mt-4 pt-4 border-t border-sand-100">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-ink">{currentUser.shopName}</p>
-                  <p className="text-xs text-ink-muted">Your seller shop</p>
-                </div>
-                <button
-                  onClick={() => navigate('/sell')}
-                  className="text-xs text-terra-500 font-semibold hover:underline"
-                >
-                  View Dashboard →
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Role toggle */}
-        <div className="bg-white rounded-2xl shadow-card border border-sand-100 p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-medium text-ink text-sm">
-                {currentUser.isSeller ? 'Seller Mode Active' : 'Buyer Mode Active'}
-              </p>
-              <p className="text-xs text-ink-muted mt-0.5">
-                {currentUser.isSeller ? 'Switch to shop as a buyer' : 'Switch to list and sell products'}
-              </p>
-            </div>
-            <button
-              onClick={() => {
-                if (!currentUser.isSeller) navigate('/onboarding')
-                else switchRole(false)
-              }}
-              className={`relative h-7 w-12 rounded-full transition-colors duration-200 ${currentUser.isSeller ? 'bg-terra-500' : 'bg-sand-300'}`}
-            >
-              <span
-                className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform duration-200 ${currentUser.isSeller ? 'translate-x-5' : 'translate-x-0.5'}`}
-              />
-            </button>
+      <div style={{ minHeight: '100dvh', background: tk.canvas, fontFamily: SANS, paddingBottom: 100 }}>
+        <div style={{ background: `linear-gradient(160deg, ${tk.teal}, ${tk.tealDeep})`, padding: '52px 18px 32px', textAlign: 'center' }}>
+          <Avatar name={displayName} size={72} toneColor={tk.accent} />
+          <div style={{ marginTop: 12, fontSize: 20, fontWeight: 600, color: tk.cream, letterSpacing: -0.4 }}>{displayName}</div>
+          <div style={{ fontSize: 13.5, color: 'rgba(245,240,230,0.7)', marginTop: 4 }}>{m.seller.biz || 'My Shop'}</div>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 10, background: 'rgba(255,255,255,0.12)', padding: '5px 12px', borderRadius: 999, color: tk.cream, fontSize: 12.5, fontWeight: 600 }}>
+            {m.flag} {m.country}
           </div>
         </div>
 
-        {/* Shortcuts */}
-        <div className="bg-white rounded-2xl shadow-card border border-sand-100 overflow-hidden">
-          <div className="grid grid-cols-2 divide-x divide-sand-100">
+        <div style={{ padding: '20px 18px' }}>
+          <Card pad={16}>
+            {[
+              ['Phone', user?.phone || m.dial + ' ' + m.seller.phone],
+              ['Market', m.country + ' · ' + m.code],
+              ['Payout provider', m.seller.provider.toUpperCase()],
+            ].map(([label, value]) => (
+              <div key={label} style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid ' + tk.line2 }}>
+                <span style={{ fontSize: 14, color: tk.ink3 }}>{label}</span>
+                <span style={{ fontSize: 14, fontWeight: 500, color: tk.ink }}>{value}</span>
+              </div>
+            ))}
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0' }}>
+              <span style={{ fontSize: 14, color: tk.ink3 }}>Verified</span>
+              <span style={{ fontSize: 13.5, fontWeight: 600, color: tk.success }}>✓ Active</span>
+            </div>
+          </Card>
+
+          <div style={{ marginTop: 24, textAlign: 'center' }}>
             <button
-              onClick={() => navigate('/orders')}
-              className="flex flex-col items-center py-5 hover:bg-sand-50 active:bg-sand-100 transition-colors"
+              onClick={() => navigate('/')}
+              style={{ background: 'none', border: 'none', color: tk.danger, fontSize: 14, fontWeight: 500, cursor: 'pointer', padding: '8px 16px' }}
             >
-              <span className="text-2xl mb-1">📦</span>
-              <span className="text-sm font-medium text-ink">My Orders</span>
-            </button>
-            <button
-              onClick={() => navigate('/sell')}
-              className="flex flex-col items-center py-5 hover:bg-sand-50 active:bg-sand-100 transition-colors"
-            >
-              <span className="text-2xl mb-1">🏪</span>
-              <span className="text-sm font-medium text-ink">My Shop</span>
+              Sign out
             </button>
           </div>
-        </div>
 
-        {/* Settings list */}
-        <div className="bg-white rounded-2xl shadow-card border border-sand-100 overflow-hidden divide-y divide-sand-100">
-          {SETTINGS.map((setting, i) => (
-            <button
-              key={i}
-              className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-sand-50 active:bg-sand-100 transition-colors text-left"
-            >
-              <span className="text-xl flex-shrink-0 w-8">{setting.icon}</span>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-ink">{setting.label}</p>
-                <p className="text-xs text-ink-muted">{setting.sublabel}</p>
-              </div>
-              <svg viewBox="0 0 16 16" fill="none" className="h-4 w-4 text-ink-light flex-shrink-0">
-                <path d="M6 3l5 5-5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-          ))}
-        </div>
-
-        {/* Version + about */}
-        <div className="text-center py-2">
-          <p className="text-xs text-ink-light">TradeBridge v0.1.0 · 🌍 Africa First</p>
-          <p className="text-[10px] text-ink-light mt-0.5">Built for 🇬🇭 Ghana · 🇹🇿 Tanzania</p>
+          <div style={{ marginTop: 32, display: 'flex', justifyContent: 'center' }}>
+            <Wordmark size={16} />
+          </div>
         </div>
       </div>
     </AppShell>
-  )
+  );
 }

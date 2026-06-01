@@ -1,48 +1,78 @@
-import { cn } from '../../lib/cn'
+import { useState } from 'react';
+import { tk, SANS } from '../../lib/tokens';
 
-const variants = {
-  primary: 'bg-terra-500 text-white hover:bg-terra-600 active:bg-terra-700 shadow-btn disabled:bg-terra-200',
-  secondary: 'bg-gold-500 text-ink hover:bg-gold-600 active:bg-gold-700 shadow-btn-gold disabled:bg-gold-200',
-  outline: 'bg-white border border-sand-300 text-ink hover:bg-sand-50 active:bg-sand-100 disabled:opacity-50',
-  ghost: 'text-ink-muted hover:bg-sand-100 active:bg-sand-200 disabled:opacity-50',
-  danger: 'bg-red-500 text-white hover:bg-red-600 active:bg-red-700 disabled:bg-red-200',
-  forest: 'bg-forest-600 text-white hover:bg-forest-700 active:bg-forest-800 disabled:bg-forest-200',
-}
+const palettes = {
+  primary: { bg: tk.accent, fg: tk.tealDark, line: 'transparent', shadow: '0 1px 0 ' + tk.accentDark },
+  teal:    { bg: tk.teal, fg: '#fff', line: 'transparent', shadow: '0 1px 0 ' + tk.tealDeep },
+  ghost:   { bg: 'transparent', fg: tk.teal, line: tk.tealLine, shadow: 'none' },
+  soft:    { bg: tk.tealSoft, fg: tk.teal, line: 'transparent', shadow: 'none' },
+  danger:  { bg: tk.dangerSoft, fg: tk.danger, line: 'transparent', shadow: 'none' },
+};
 
-const sizes = {
-  sm: 'h-9 px-4 text-sm rounded-xl gap-1.5',
-  md: 'h-11 px-5 text-sm rounded-xl gap-2',
-  lg: 'h-14 px-6 text-base rounded-2xl gap-2',
-  icon: 'h-10 w-10 rounded-xl',
-}
+const heights = { sm: 38, md: 46, lg: 54 };
 
 export default function Button({
   children,
   variant = 'primary',
-  size = 'md',
-  className,
-  loading,
+  size = 'lg',
+  icon,
+  iconRight,
   disabled,
-  ...props
+  full = true,
+  onClick,
+  style,
+  loading,
 }) {
+  const [pressed, setPressed] = useState(false);
+  const pal = palettes[variant] || palettes.primary;
+  const h = heights[size] || 54;
+
   return (
     <button
-      className={cn(
-        'inline-flex items-center justify-center font-medium font-sans transition-all duration-150 select-none',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terra-400 focus-visible:ring-offset-2',
-        'active:scale-[0.97]',
-        variants[variant],
-        sizes[size],
-        className
-      )}
-      disabled={disabled || loading}
-      {...props}
+      onClick={disabled || loading ? undefined : onClick}
+      onMouseDown={() => setPressed(true)}
+      onMouseUp={() => setPressed(false)}
+      onMouseLeave={() => setPressed(false)}
+      onTouchStart={() => setPressed(true)}
+      onTouchEnd={() => setPressed(false)}
+      style={{
+        width: full ? '100%' : 'auto',
+        height: h,
+        border: '1.5px solid ' + pal.line,
+        borderRadius: 15,
+        background: pal.bg,
+        color: pal.fg,
+        fontFamily: SANS,
+        fontWeight: 600,
+        fontSize: size === 'sm' ? 14.5 : 16.5,
+        letterSpacing: -0.2,
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 9,
+        cursor: (disabled || loading) ? 'default' : 'pointer',
+        opacity: disabled ? 0.45 : 1,
+        boxShadow: pressed ? 'none' : pal.shadow,
+        transform: pressed ? 'translateY(1px)' : 'none',
+        transition: 'transform .08s, box-shadow .08s, opacity .15s',
+        padding: '0 18px',
+        WebkitTapHighlightColor: 'transparent',
+        ...style,
+      }}
     >
       {loading ? (
-        <span className="h-4 w-4 rounded-full border-2 border-current border-t-transparent animate-spin" />
+        <span style={{
+          width: 16, height: 16, border: '2px solid currentColor',
+          borderTopColor: 'transparent', borderRadius: 999,
+          animation: 'tb-spin .7s linear infinite',
+        }} />
       ) : (
-        children
+        <>
+          {icon}
+          {children}
+          {iconRight}
+        </>
       )}
     </button>
-  )
+  );
 }

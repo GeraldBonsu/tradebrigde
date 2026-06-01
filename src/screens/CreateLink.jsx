@@ -1,167 +1,125 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import AppShell from '../components/layout/AppShell'
-import TopBar from '../components/layout/TopBar'
-import Button from '../components/ui/Button'
-import { useApp } from '../context/AppContext'
-import { formatCurrency } from '../lib/locale'
-import { calculateFees } from '../lib/escrow'
-import { cn } from '../lib/cn'
-
-const EXPIRY_OPTIONS = [
-  { label: 'No expiry', value: null },
-  { label: '24 hours', value: 24 },
-  { label: '48 hours', value: 48 },
-  { label: '7 days', value: 168 },
-]
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useApp } from '../context/AppContext';
+import { MARKETS, fmtMoney, FEE_RATE } from '../data/mockData';
+import { tk, SANS } from '../lib/tokens';
+import { Screen, ScreenHeader, Card, SectionLabel, PhotoSlot } from '../components/layout/Screen';
+import { Field } from '../components/ui/Field';
+import { FeeBreakdown } from '../components/ui/FeeBreakdown';
+import Button from '../components/ui/Button';
 
 export default function CreateLink() {
-  const navigate = useNavigate()
-  const { addLink } = useApp()
-  const [form, setForm] = useState({ amount: '', country: 'GH', description: '', notes: '', expiry: null })
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const navigate = useNavigate();
+  const { selectedMarket, createLink } = useApp();
+  const mk = selectedMarket || 'GH';
+  const m = MARKETS[mk];
 
-  function update(key, val) {
-    setForm(f => ({ ...f, [key]: val }))
-  }
+  const [amount, setAmount] = useState(String(m.sampleAmount));
+  const [title, setTitle] = useState(m.item.title);
+  const [desc, setDesc] = useState(m.item.desc);
+  const [photo, setPhoto] = useState(true);
+  const amt = parseFloat(amount) || 0;
 
-  const fees = form.amount && !isNaN(parseFloat(form.amount)) ? calculateFees(parseFloat(form.amount)) : null
-
-  async function handleCreate() {
-    if (!form.description.trim()) { setError('Please add a description.'); return }
-    if (!form.amount || isNaN(parseFloat(form.amount)) || parseFloat(form.amount) <= 0) { setError('Please enter a valid amount.'); return }
-    setError('')
-    setLoading(true)
-    await new Promise(r => setTimeout(r, 800))
-    const expiresAt = form.expiry
-      ? new Date(Date.now() + form.expiry * 3600000).toISOString()
-      : null
-    const link = addLink({ ...form, amount: parseFloat(form.amount), expiresAt })
-    setLoading(false)
-    navigate(`/seller/link/${link.id}`)
+  function generate() {
+    createLink({ amount: amt, title, desc, photo });
+    navigate('/seller/share');
   }
 
   return (
-    <AppShell noNav>
-      <TopBar title="New Payment Link" back />
+    <div style={{ minHeight: '100dvh', background: tk.cream, fontFamily: SANS, maxWidth: 430, margin: '0 auto', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ flex: 1, padding: '18px 18px 8px', overflowY: 'auto' }}>
+        <ScreenHeader title="New payment link" onBack={() => navigate('/seller')} />
 
-      <div className="px-4 py-4 pb-10 space-y-5">
-        {/* Amount + currency */}
-        <div>
-          <label className="block font-display font-semibold text-ink text-sm mb-2">Amount</label>
-          <div className="flex gap-2">
-            <div className="flex gap-1">
-              {[{ code: 'GH', label: '🇬🇭 GHS' }, { code: 'TZ', label: '🇹🇿 TZS' }].map(c => (
-                <button
-                  key={c.code}
-                  onClick={() => update('country', c.code)}
-                  className={cn(
-                    'h-12 px-3 rounded-xl border-2 text-xs font-semibold transition-all whitespace-nowrap',
-                    form.country === c.code ? 'border-terra-400 bg-terra-50 text-terra-700' : 'border-sand-200 bg-white text-ink-muted'
-                  )}
-                >
-                  {c.label}
-                </button>
-              ))}
-            </div>
-            <input
-              type="number"
-              placeholder="0"
-              value={form.amount}
-              onChange={e => update('amount', e.target.value)}
-              className="flex-1 h-12 px-4 rounded-xl border border-sand-200 bg-white text-ink text-lg font-display font-bold outline-none focus:border-terra-400 focus:ring-2 focus:ring-terra-100"
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18, marginTop: 4 }}>
+          {/* Amount */}
+          <div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: tk.ink2, marginBottom: 7 }}>Amount</div>
+            <Field
+              prefix={m.symbol}
+              value={amount}
+              onChange={(v) => setAmount(v.replace(/[^0-9.]/g, ''))}
+              big
+              mono
+              inputMode="decimal"
+              suffix={m.code}
             />
           </div>
-          {fees && (
-            <p className="text-xs text-ink-muted mt-2 pl-1">
-              Buyer pays <span className="font-semibold text-ink">{formatCurrency(fees.total, form.country)}</span>
-              {' '}(incl. 5% escrow fee) · You receive <span className="font-semibold text-forest-600">{formatCurrency(fees.sellerNet, form.country)}</span>
-            </p>
-          )}
-        </div>
 
-        {/* Description */}
-        <div>
-          <label className="block font-display font-semibold text-ink text-sm mb-2">What is this payment for?</label>
-          <input
-            type="text"
-            placeholder="e.g. Kente Fabric (3 yards), Custom shoes, Design work..."
-            value={form.description}
-            onChange={e => update('description', e.target.value)}
-            className="w-full h-12 px-4 rounded-xl border border-sand-200 bg-white text-ink text-sm outline-none focus:border-terra-400 focus:ring-2 focus:ring-terra-100"
+          <Field
+            label="What's it for?"
+            value={title}
+            onChange={setTitle}
+            placeholder="e.g. Ankara two-piece set"
           />
-        </div>
 
-        {/* Notes to buyer */}
-        <div>
-          <label className="block font-display font-semibold text-ink text-sm mb-2">
-            Notes to buyer <span className="text-ink-light font-normal">(optional)</span>
-          </label>
-          <textarea
-            placeholder="e.g. Please include your size / colour preference in notes..."
-            value={form.notes}
-            onChange={e => update('notes', e.target.value)}
-            rows={2}
-            className="w-full px-4 py-3 rounded-xl border border-sand-200 bg-white text-ink text-sm outline-none focus:border-terra-400 focus:ring-2 focus:ring-terra-100 resize-none"
-          />
-        </div>
-
-        {/* Expiry */}
-        <div>
-          <label className="block font-display font-semibold text-ink text-sm mb-2">Link expiry</label>
-          <div className="flex gap-2 flex-wrap">
-            {EXPIRY_OPTIONS.map(opt => (
-              <button
-                key={String(opt.value)}
-                onClick={() => update('expiry', opt.value)}
-                className={cn(
-                  'px-3 py-2 rounded-xl border text-xs font-medium transition-all',
-                  form.expiry === opt.value ? 'border-terra-400 bg-terra-50 text-terra-700' : 'border-sand-200 bg-white text-ink-muted'
-                )}
-              >
-                {opt.label}
-              </button>
-            ))}
+          <div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: tk.ink2, marginBottom: 7 }}>
+              Description (optional)
+            </div>
+            <textarea
+              value={desc}
+              onChange={(e) => setDesc(e.target.value)}
+              rows={2}
+              placeholder="Add more details for the buyer…"
+              style={{
+                width: '100%', border: '1.5px solid ' + tk.line, borderRadius: 14,
+                padding: '12px 14px', fontFamily: SANS, fontSize: 14.5, color: tk.ink,
+                resize: 'none', outline: 'none', lineHeight: 1.4, background: tk.paper,
+              }}
+            />
           </div>
-        </div>
 
-        {/* Preview */}
-        {form.description && form.amount && fees && (
-          <div className="bg-sand-50 border border-sand-200 rounded-2xl p-4">
-            <p className="text-xs font-semibold text-ink-muted mb-3 uppercase tracking-wider">Buyer Preview</p>
-            <div className="bg-white rounded-xl p-4 shadow-card">
-              <div className="flex items-center gap-2 mb-3">
-                <div className="h-8 w-8 rounded-full bg-terra-50 flex items-center justify-center">
-                  <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4 text-terra-500">
-                    <path d="M12 2L3 6v5c0 4.375 2.708 8.458 7 9.583C14.292 19.458 17 15.375 17 11V6L12 2z" stroke="currentColor" strokeWidth="1.5" />
-                    <path d="M9 12l2 2 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          <div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: tk.ink2, marginBottom: 7 }}>
+              Photo (optional)
+            </div>
+            <div onClick={() => setPhoto(!photo)} style={{ cursor: 'pointer' }}>
+              {photo ? <PhotoSlot h={120} /> : (
+                <div style={{
+                  height: 64, borderRadius: 14, border: '1.5px dashed ' + tk.line,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  gap: 9, color: tk.ink3, fontSize: 14,
+                }}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <path d="M4 8h3l1.5-2.2h7L17 8h3a1.5 1.5 0 0 1 1.5 1.5V18A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9.5A1.5 1.5 0 0 1 4 8z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/>
+                    <circle cx="12" cy="13" r="3.4" stroke="currentColor" strokeWidth="2"/>
                   </svg>
+                  Add a photo
                 </div>
-                <span className="text-xs font-medium text-terra-600">Escrow Protected Payment</span>
-              </div>
-              <p className="font-display font-bold text-ink text-base">{form.description}</p>
-              <p className="text-xs text-ink-muted mt-0.5">from Gerald's Marketplace</p>
-              <div className="mt-3 pt-3 border-t border-sand-100 flex justify-between">
-                <span className="text-xs text-ink-muted">Total (incl. escrow fee)</span>
-                <span className="font-display font-bold text-terra-500">{formatCurrency(fees.total, form.country)}</span>
-              </div>
+              )}
             </div>
           </div>
-        )}
 
-        {error && <p className="text-xs text-red-600">{error}</p>}
+          {/* Fee preview */}
+          <Card style={{ background: tk.creamHi }} pad={15}>
+            <SectionLabel style={{ marginBottom: 10 }}>What you'll receive</SectionLabel>
+            <FeeBreakdown market={m} amount={amt} role="seller" />
+          </Card>
+        </div>
+      </div>
 
+      {/* Footer */}
+      <div style={{
+        padding: '12px 18px',
+        paddingBottom: 'max(30px, calc(30px + env(safe-area-inset-bottom)))',
+        background: tk.cream,
+        borderTop: '1px solid ' + tk.line2,
+        boxShadow: '0 -8px 20px -12px rgba(16,32,30,0.12)',
+        flexShrink: 0,
+      }}>
         <Button
-          onClick={handleCreate}
-          loading={loading}
-          size="lg"
-          className="w-full"
-          disabled={!form.description.trim() || !form.amount}
+          variant="teal"
+          disabled={!amt || !title}
+          onClick={generate}
+          iconRight={
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          }
         >
-          Generate Payment Link
+          Generate link
         </Button>
       </div>
-    </AppShell>
-  )
+    </div>
+  );
 }

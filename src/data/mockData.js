@@ -1,110 +1,96 @@
-export const COUNTRIES = [
-  { code: 'GH', name: 'Ghana', currency: 'GHS', flag: '🇬🇭' },
-  { code: 'TZ', name: 'Tanzania', currency: 'TZS', flag: '🇹🇿' },
-]
+export const MARKETS = {
+  GH: {
+    code: 'GHS', symbol: '₵', country: 'Ghana', flag: '🇬🇭', dial: '+233',
+    providers: [
+      { id: 'mtn', name: 'MTN MoMo', tag: 'Mobile Money', mono: 'M', bg: '#FFCC00', fg: '#0A0A0A', ussd: '*170#' },
+      { id: 'voda', name: 'Vodafone Cash', tag: 'Mobile Money', mono: 'V', bg: '#E60000', fg: '#fff', ussd: '*110#' },
+      { id: 'at', name: 'AirtelTigo Money', tag: 'Mobile Money', mono: 'AT', bg: '#1A2E6E', fg: '#fff', ussd: '*110#' },
+    ],
+    sampleAmount: 350,
+    seller: { name: 'Akosua Mensah', handle: '@akosua.threads', phone: '24 718 0934', provider: 'mtn', biz: 'Akosua Threads', verified: true },
+    buyer: { name: 'Kwame Boateng', phone: '20 553 1182', provider: 'mtn' },
+    item: { title: 'Ankara two-piece set', desc: 'Custom Ankara top & trouser set, size M. Ready in 3 days.', tag: 'Fashion' },
+  },
+  TZ: {
+    code: 'TZS', symbol: 'TSh', country: 'Tanzania', flag: '🇹🇿', dial: '+255',
+    providers: [
+      { id: 'mpesa', name: 'M-Pesa', tag: 'Vodacom', mono: 'M', bg: '#E30613', fg: '#fff', ussd: '*150*00#' },
+      { id: 'tigo', name: 'Tigo Pesa', tag: 'Mixx by Yas', mono: 'T', bg: '#0A4595', fg: '#fff', ussd: '*150*01#' },
+      { id: 'airtel', name: 'Airtel Money', tag: 'Mobile Money', mono: 'A', bg: '#E40000', fg: '#fff', ussd: '*150*60#' },
+      { id: 'halo', name: 'Halopesa', tag: 'Halotel', mono: 'H', bg: '#F47B20', fg: '#fff', ussd: '*150*88#' },
+    ],
+    sampleAmount: 85000,
+    seller: { name: 'Amani Mushi', handle: '@amani.kitenge', phone: '754 220 118', provider: 'mpesa', biz: 'Amani Kitenge House', verified: true },
+    buyer: { name: 'Juma Hassan', phone: '786 410 552', provider: 'mpesa' },
+    item: { title: 'Kitenge dress — custom tailored', desc: 'Hand-tailored kitenge dress with matching headwrap. Made to measure.', tag: 'Fashion' },
+  },
+};
 
-export const SELLER_STATS = {
-  currency: 'GHS',
-  grossSalesMonth: 1820,
-  commissionPaid: 91,
-  netEarnings: 1729,
-  heldInEscrow: 450,
-  availableToWithdraw: 1279,
-  totalTransactions: 18,
-  pendingTransactions: 3,
-  completedTransactions: 15,
+export const HISTORY = {
+  GH: [
+    { id: 'TB-GH-7741', title: 'Jollof rice catering deposit', amount: 500, status: 'paid_held', buyer: 'Yaa Asantewaa', when: '2h ago', provider: 'mtn' },
+    { id: 'TB-GH-7702', title: 'Shea butter 500g', amount: 80, status: 'released', buyer: 'Kojo Antwi', when: 'Yesterday', provider: 'voda' },
+    { id: 'TB-GH-7688', title: 'Beaded waist chain', amount: 120, status: 'released', buyer: 'Ama Serwaa', when: '2 days ago', provider: 'mtn' },
+    { id: 'TB-GH-7654', title: 'Adinkra tote bag', amount: 95, status: 'disputed', buyer: 'Kwabena Osei', when: '4 days ago', provider: 'at' },
+  ],
+  TZ: [
+    { id: 'TB-TZ-3391', title: 'Boda boda ride deposit', amount: 12000, status: 'paid_held', buyer: 'Neema Joseph', when: '40m ago', provider: 'mpesa' },
+    { id: 'TB-TZ-3360', title: 'Fresh tilapia 2kg', amount: 18000, status: 'released', buyer: 'Zawadi Mbwana', when: 'Yesterday', provider: 'tigo' },
+    { id: 'TB-TZ-3344', title: 'Vitenge fabric 6yd', amount: 45000, status: 'released', buyer: 'Baraka Said', when: '3 days ago', provider: 'mpesa' },
+    { id: 'TB-TZ-3310', title: 'Maasai sandals — leather', amount: 32000, status: 'disputed', buyer: 'Furaha Daudi', when: '5 days ago', provider: 'airtel' },
+  ],
+};
+
+export const DISPUTE_REASONS = [
+  { id: 'noarrive', label: "It didn't arrive", desc: 'I paid but never received the item' },
+  { id: 'notdesc', label: 'Not as described', desc: "Different from what was agreed" },
+  { id: 'damaged', label: 'Arrived damaged', desc: 'The item was broken or faulty' },
+];
+
+export const FEE_RATE = 0.02;
+export const AUTO_RELEASE_DAYS = 7;
+
+export function newTxn(mk) {
+  const m = MARKETS[mk];
+  return {
+    market: mk,
+    linkId: mk === 'GH' ? 'TB-GH-7768' : 'TB-TZ-3412',
+    seller: { ...m.seller },
+    buyer: null,
+    amount: m.sampleAmount,
+    title: m.item.title,
+    desc: m.item.desc,
+    photo: true,
+    status: 'awaiting',
+    createdAt: 'Just now',
+    paidProvider: null,
+    autoReleaseAt: null,
+    dispute: null,
+  };
 }
 
-// Payment links — what the seller creates and shares with buyers
-export const MOCK_LINKS = [
-  {
-    id: 'lnk-001',
-    sellerId: 'user-1',
-    amount: 320,
-    country: 'GH',
-    description: 'Kente Fabric (3 yards)',
-    notes: 'Please include your preferred colour in the order notes.',
-    status: 'active',
-    createdAt: '2026-05-26T10:00:00Z',
-    expiresAt: '2026-05-30T10:00:00Z',
-    transactionId: null,
-  },
-  {
-    id: 'lnk-002',
-    sellerId: 'user-1',
-    amount: 185,
-    country: 'GH',
-    description: 'Leather Sandals — custom order',
-    notes: 'Please confirm your size (36–44) before paying.',
-    status: 'paid',
-    createdAt: '2026-05-24T09:00:00Z',
-    expiresAt: null,
-    transactionId: 'txn-001',
-  },
-  {
-    id: 'lnk-003',
-    sellerId: 'user-1',
-    amount: 78000,
-    country: 'TZ',
-    description: 'Kitenge Print Dress (size M)',
-    notes: '',
-    status: 'paid',
-    createdAt: '2026-05-20T14:00:00Z',
-    expiresAt: null,
-    transactionId: 'txn-002',
-  },
-  {
-    id: 'lnk-004',
-    sellerId: 'user-1',
-    amount: 95,
-    country: 'GH',
-    description: 'Shea Body Butter × 2',
-    notes: '',
-    status: 'expired',
-    createdAt: '2026-05-15T08:00:00Z',
-    expiresAt: '2026-05-18T08:00:00Z',
-    transactionId: null,
-  },
-]
+export function balances(mk, txn) {
+  const items = [...HISTORY[mk]];
+  if (txn) items.unshift({ amount: txn.amount, status: txn.status });
+  const held = items.filter(i => i.status === 'paid_held').reduce((s, i) => s + i.amount, 0);
+  const available = items.filter(i => i.status === 'released').reduce((s, i) => s + i.amount, 0);
+  return { held, available };
+}
 
-// Transactions — created when a buyer pays a link
-export const MOCK_TRANSACTIONS = [
-  {
-    id: 'txn-001',
-    linkId: 'lnk-002',
-    sellerId: 'user-1',
-    sellerName: "Gerald's Marketplace",
-    buyerName: 'Kwame A.',
-    buyerPhone: '+233 55 111 2222',
-    description: 'Leather Sandals — custom order',
-    amount: 185,
-    escrowFee: 9.25,
-    totalPaid: 194.25,
-    sellerNet: 175.75,
-    country: 'GH',
-    paymentProvider: 'MTN MoMo',
-    status: 'held',
-    escrowStep: 1,
-    createdAt: '2026-05-25T11:00:00Z',
-    autoReleaseAt: '2026-05-30T11:00:00Z',
-  },
-  {
-    id: 'txn-002',
-    linkId: 'lnk-003',
-    sellerId: 'user-1',
-    sellerName: "Gerald's Marketplace",
-    buyerName: 'Zainab M.',
-    buyerPhone: '+255 71 333 4444',
-    description: 'Kitenge Print Dress (size M)',
-    amount: 78000,
-    escrowFee: 3900,
-    totalPaid: 81900,
-    sellerNet: 74100,
-    country: 'TZ',
-    paymentProvider: 'M-Pesa',
-    status: 'released',
-    escrowStep: 3,
-    createdAt: '2026-05-21T08:00:00Z',
-    autoReleaseAt: '2026-05-24T08:00:00Z',
-  },
-]
+export function providerById(mk, id) {
+  return MARKETS[mk].providers.find(p => p.id === id) || MARKETS[mk].providers[0];
+}
+
+export function fmtMoney(n) {
+  return Number(n).toLocaleString('en-US', {
+    maximumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2,
+    minimumFractionDigits: 0,
+  });
+}
+
+export const ESCROW_STEPS = [
+  { key: 'paid', label: 'Paid', sub: 'Buyer paid' },
+  { key: 'held', label: 'Held in escrow', sub: 'Funds secured' },
+  { key: 'confirm', label: 'Confirm receipt', sub: 'Buyer checks item' },
+  { key: 'released', label: 'Released', sub: 'Seller paid' },
+];

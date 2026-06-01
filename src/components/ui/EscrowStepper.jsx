@@ -1,92 +1,93 @@
-import { cn } from '../../lib/cn'
+import { tk } from '../../lib/tokens';
+import { ESCROW_STEPS } from '../../data/mockData';
 
-const STEPS = [
-  {
-    label: 'Paid',
-    sublabel: 'Payment received',
-    icon: (
-      <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4">
-        <rect x="2" y="5" width="16" height="12" rx="2" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M2 9h16" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M5 13h3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-  {
-    label: 'Held',
-    sublabel: 'Funds secured',
-    icon: (
-      <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4">
-        <rect x="5" y="9" width="10" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M7 9V7a3 3 0 016 0v2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      </svg>
-    ),
-  },
-  {
-    label: 'Delivered',
-    sublabel: 'Item on its way',
-    icon: (
-      <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4">
-        <path d="M2 7l8-4 8 4v8l-8 4-8-4V7z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-        <path d="M10 3v14M2 7l8 4 8-4" stroke="currentColor" strokeWidth="1.5" />
-      </svg>
-    ),
-  },
-  {
-    label: 'Released',
-    sublabel: 'Funds to seller',
-    icon: (
-      <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4">
-        <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M6.5 10l2.5 2.5 4.5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    ),
-  },
-]
-
-export default function EscrowStepper({ currentStep = 0, compact = false }) {
+function CheckIcon() {
   return (
-    <div className={cn('flex items-center w-full', compact ? 'gap-0' : 'gap-0')}>
-      {STEPS.map((step, i) => {
-        const completed = i < currentStep
-        const active = i === currentStep
-        const upcoming = i > currentStep
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+      <path d="M5 13l4 4 10-11" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+}
 
-        return (
-          <div key={i} className="flex items-center flex-1 min-w-0">
-            <div className="flex flex-col items-center flex-shrink-0">
-              <div
-                className={cn(
-                  'flex items-center justify-center rounded-full transition-all duration-300',
-                  compact ? 'h-8 w-8' : 'h-10 w-10',
-                  completed && 'bg-forest-600 text-white',
-                  active && 'bg-terra-500 text-white ring-4 ring-terra-100',
-                  upcoming && 'bg-sand-100 text-ink-light border border-sand-200'
-                )}
-              >
-                {completed ? (
-                  <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4">
-                    <path d="M4 10l4.5 4.5 7.5-9" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                ) : (
-                  step.icon
-                )}
+export default function EscrowStepper({ current = 1, disputed = false, orientation = 'horizontal', steps = ESCROW_STEPS }) {
+  if (orientation === 'horizontal') {
+    return (
+      <div style={{ display: 'flex', alignItems: 'flex-start', padding: '4px 2px' }}>
+        {steps.map((s, i) => {
+          const done = i < current;
+          const active = i === current;
+          return (
+            <div key={s.key} style={{ display: 'flex', alignItems: 'flex-start', flex: i < steps.length - 1 ? 1 : '0 0 auto' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 7, width: 62, flexShrink: 0 }}>
+                <div style={{
+                  width: 30, height: 30, borderRadius: 999, display: 'grid', placeItems: 'center',
+                  flexShrink: 0,
+                  background: done ? tk.teal : active ? (disputed ? tk.dangerSoft : tk.accentSoft) : tk.paper,
+                  border: '2px solid ' + (done ? tk.teal : active ? (disputed ? tk.danger : tk.accent) : tk.line),
+                  color: done ? '#fff' : active ? (disputed ? tk.danger : tk.accentInk) : tk.ink3,
+                  transition: 'all .3s',
+                }}>
+                  {done ? <CheckIcon /> : active ? (
+                    <span style={{
+                      width: 9, height: 9, borderRadius: 999,
+                      background: disputed ? tk.danger : tk.accent,
+                      animation: 'tb-pulse 1.6s infinite',
+                    }} />
+                  ) : (
+                    <span style={{ fontSize: 12, fontWeight: 700 }}>{i + 1}</span>
+                  )}
+                </div>
+                <div style={{ textAlign: 'center', lineHeight: 1.15 }}>
+                  <div style={{ fontSize: 11.5, fontWeight: 600, color: (done || active) ? tk.ink : tk.ink3, letterSpacing: -0.2 }}>
+                    {s.label}
+                  </div>
+                </div>
               </div>
-              {!compact && (
-                <div className="mt-1.5 text-center">
-                  <p className={cn('text-xs font-semibold font-display leading-none', active ? 'text-terra-600' : completed ? 'text-forest-700' : 'text-ink-light')}>
-                    {step.label}
-                  </p>
-                  <p className="text-[10px] text-ink-light mt-0.5 whitespace-nowrap">{step.sublabel}</p>
+              {i < steps.length - 1 && (
+                <div style={{ flex: 1, height: 3, borderRadius: 2, marginTop: 13.5, background: tk.line, position: 'relative', overflow: 'hidden' }}>
+                  <div style={{
+                    position: 'absolute', inset: 0, width: i < current ? '100%' : '0%',
+                    background: tk.teal, transition: 'width .4s ease',
+                  }} />
                 </div>
               )}
             </div>
-            {i < STEPS.length - 1 && (
-              <div className={cn('flex-1 h-0.5 mx-1 transition-all duration-300', i < currentStep ? 'bg-forest-600' : 'bg-sand-200')} />
-            )}
+          );
+        })}
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column' }}>
+      {steps.map((s, i) => {
+        const done = i < current;
+        const active = i === current;
+        const isDisp = disputed && active;
+        return (
+          <div key={s.key} style={{ display: 'flex', gap: 13, minHeight: i < steps.length - 1 ? 54 : 'auto' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              <div style={{
+                width: 26, height: 26, borderRadius: 999, display: 'grid', placeItems: 'center', flexShrink: 0,
+                background: done ? tk.teal : active ? (isDisp ? tk.dangerSoft : tk.accentSoft) : tk.paper,
+                border: '2px solid ' + (done ? tk.teal : active ? (isDisp ? tk.danger : tk.accent) : tk.line),
+                color: done ? '#fff' : isDisp ? tk.danger : tk.accentInk,
+              }}>
+                {done ? <CheckIcon /> : <span style={{ fontSize: 11, fontWeight: 700 }}>{i + 1}</span>}
+              </div>
+              {i < steps.length - 1 && (
+                <div style={{ width: 2, flex: 1, background: done ? tk.teal : tk.line, marginTop: 2 }} />
+              )}
+            </div>
+            <div style={{ paddingBottom: 14, paddingTop: 1 }}>
+              <div style={{ fontSize: 14.5, fontWeight: 600, color: (done || active) ? tk.ink : tk.ink3, letterSpacing: -0.2 }}>
+                {s.label}
+              </div>
+              {s.time && <div style={{ fontSize: 12.5, color: tk.ink3, marginTop: 1 }}>{s.time}</div>}
+            </div>
           </div>
-        )
+        );
       })}
     </div>
-  )
+  );
 }

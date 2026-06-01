@@ -1,188 +1,155 @@
-import { useNavigate, useParams } from 'react-router-dom'
-import AppShell from '../components/layout/AppShell'
-import Button from '../components/ui/Button'
-import EscrowBadge from '../components/ui/EscrowBadge'
-import VerifiedBadge from '../components/ui/VerifiedBadge'
-import { useApp } from '../context/AppContext'
-import { formatCurrency } from '../lib/locale'
-import { calculateFees } from '../lib/escrow'
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useApp } from '../context/AppContext';
+import { MARKETS, fmtMoney, FEE_RATE } from '../data/mockData';
+import { tk, SANS } from '../lib/tokens';
+import { Card, PhotoSlot, VerifiedChip } from '../components/layout/Screen';
+import { FeeBreakdown } from '../components/ui/FeeBreakdown';
+import { TrustShield, Wordmark } from '../components/ui/Brandmark';
+import EscrowBadge from '../components/ui/EscrowBadge';
+import Button from '../components/ui/Button';
 
 export default function PaymentPage() {
-  const { linkId } = useParams()
-  const navigate = useNavigate()
-  const { getLink } = useApp()
+  const navigate = useNavigate();
+  const { selectedMarket, txn } = useApp();
+  const mk = selectedMarket || 'GH';
+  const m = MARKETS[mk];
+  const [explain, setExplain] = useState(false);
 
-  const link = getLink(linkId)
-
-  if (!link) {
-    return (
-      <AppShell noNav>
-        <div className="flex flex-col items-center justify-center min-h-screen px-6 text-center">
-          <span className="text-5xl mb-4">🔍</span>
-          <p className="font-display font-semibold text-ink text-lg">Link not found</p>
-          <p className="text-sm text-ink-muted mt-2">This payment link doesn't exist or has been removed.</p>
-        </div>
-      </AppShell>
-    )
-  }
-
-  if (link.status === 'expired' || link.status === 'cancelled') {
-    return (
-      <AppShell noNav>
-        <div className="flex flex-col items-center justify-center min-h-screen px-6 text-center">
-          <span className="text-5xl mb-4">⏰</span>
-          <p className="font-display font-semibold text-ink text-lg">
-            {link.status === 'expired' ? 'Link has expired' : 'Link was cancelled'}
-          </p>
-          <p className="text-sm text-ink-muted mt-2">
-            Please ask the seller to create a new payment link.
-          </p>
-        </div>
-      </AppShell>
-    )
-  }
-
-  if (link.status === 'paid') {
-    return (
-      <AppShell noNav>
-        <div className="flex flex-col items-center justify-center min-h-screen px-6 text-center">
-          <span className="text-5xl mb-4">✅</span>
-          <p className="font-display font-semibold text-ink text-lg">Already paid</p>
-          <p className="text-sm text-ink-muted mt-2">This payment has already been completed.</p>
-        </div>
-      </AppShell>
-    )
-  }
-
-  const fees = calculateFees(link.amount)
-  const countryFlagMap = { GH: '🇬🇭', TZ: '🇹🇿' }
-  const flag = countryFlagMap[link.country] || ''
-
-  const expiryNotice = link.expiresAt
-    ? (() => {
-        const diff = new Date(link.expiresAt) - Date.now()
-        if (diff <= 0) return 'This link has expired'
-        const hours = Math.floor(diff / 3600000)
-        if (hours < 24) return `Expires in ${hours}h`
-        const days = Math.floor(hours / 24)
-        return `Expires in ${days} day${days > 1 ? 's' : ''}`
-      })()
-    : null
+  const amount = txn?.amount || m.sampleAmount;
+  const fee = Math.round(amount * FEE_RATE * 100) / 100;
+  const title = txn?.title || m.item.title;
+  const desc = txn?.desc || m.item.desc;
+  const hasPhoto = txn?.photo ?? true;
 
   return (
-    <AppShell noNav>
-      <div className="flex flex-col min-h-screen">
-        {/* Header */}
-        <header className="flex items-center justify-between px-5 pt-8 pb-4">
-          <div>
-            <h1 className="font-display font-bold text-xl text-ink">TradeBridge</h1>
-            <p className="text-[10px] text-ink-muted">Secure escrow payments</p>
+    <div style={{ minHeight: '100dvh', background: tk.cream, fontFamily: SANS, maxWidth: 430, margin: '0 auto', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ flex: 1, overflowY: 'auto', scrollbarWidth: 'none', paddingBottom: 8 }}>
+        {/* Dark teal hero */}
+        <div style={{
+          background: `linear-gradient(165deg, ${tk.tealDeep}, ${tk.tealDark})`,
+          padding: '52px 18px 20px',
+          color: tk.cream,
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Wordmark size={16} light />
+            <EscrowBadge size="sm" tone="light" />
           </div>
-          <EscrowBadge variant="pill" />
-        </header>
-
-        <div className="px-4 flex-1 space-y-4 pb-10">
-          {/* Expiry notice */}
-          {expiryNotice && (
-            <div className="flex items-center gap-2 bg-gold-50 border border-gold-100 rounded-xl px-3 py-2">
-              <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5 text-gold-600 flex-shrink-0">
-                <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.2" />
-                <path d="M8 5v3.5l2 1.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-              </svg>
-              <span className="text-xs text-gold-700 font-medium">{expiryNotice}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 20 }}>
+            <div style={{
+              width: 48, height: 48, borderRadius: 48 * 0.32,
+              background: tk.accent, color: tk.tealDark,
+              display: 'grid', placeItems: 'center',
+              fontWeight: 700, fontSize: 18, flexShrink: 0,
+            }}>
+              {m.seller.name.split(' ').map(w => w[0]).join('').toUpperCase()}
             </div>
-          )}
-
-          {/* Seller info */}
-          <div className="bg-white rounded-2xl shadow-card border border-sand-100 p-4 flex items-center gap-3">
-            <div className="h-12 w-12 rounded-2xl bg-terra-50 flex items-center justify-center flex-shrink-0">
-              <span className="text-2xl">{flag}</span>
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1.5">
-                <p className="font-display font-semibold text-ink text-sm">Gerald's Marketplace</p>
-                <VerifiedBadge size="xs" />
+            <div>
+              <div style={{ fontSize: 17, fontWeight: 600, color: tk.cream, letterSpacing: -0.3 }}>
+                {m.seller.biz}
               </div>
-              <p className="text-xs text-ink-muted mt-0.5">Verified seller · TradeBridge</p>
-            </div>
-          </div>
-
-          {/* Payment card */}
-          <div className="bg-gradient-to-br from-terra-500 to-terra-700 rounded-3xl p-5 relative overflow-hidden grain">
-            <div className="absolute inset-0 opacity-20" style={{ background: 'radial-gradient(circle at 85% 15%, #E8A020, transparent 55%)' }} />
-            <div className="relative">
-              <div className="flex items-center gap-2 mb-3">
-                <div className="h-8 w-8 rounded-xl bg-white/20 flex items-center justify-center">
-                  <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4 text-white">
-                    <path d="M12 2L3 6v5c0 4.375 2.708 8.458 7 9.583C14.292 19.458 17 15.375 17 11V6L12 2z" stroke="currentColor" strokeWidth="1.5" />
-                    <path d="M9 12l2 2 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </div>
-                <span className="text-white/80 text-xs font-medium">Escrow Protected</span>
-              </div>
-              <p className="font-display font-bold text-white text-xl leading-snug">{link.description}</p>
-              {link.notes && (
-                <p className="text-white/70 text-xs mt-1.5 leading-relaxed">{link.notes}</p>
-              )}
-              <div className="mt-4 pt-4 border-t border-white/20">
-                <p className="text-white/70 text-xs">Total (incl. 5% escrow fee)</p>
-                <p className="font-display font-bold text-white text-3xl mt-0.5">
-                  {formatCurrency(fees.total, link.country)}
-                </p>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2 }}>
+                <span style={{ fontSize: 13, color: 'rgba(245,240,230,0.7)' }}>{m.seller.name}</span>
+                <VerifiedChip size="sm" />
               </div>
             </div>
           </div>
+        </div>
+
+        <div style={{ padding: '18px 18px 0' }}>
+          <div style={{ fontSize: 12.5, color: tk.ink3, fontWeight: 600, marginBottom: 8 }}>
+            You're paying for
+          </div>
+          {hasPhoto && <PhotoSlot h={160} label="item photo" />}
+          <div style={{ fontSize: 18, fontWeight: 600, color: tk.ink, letterSpacing: -0.3, marginTop: hasPhoto ? 13 : 0 }}>
+            {title}
+          </div>
+          <div style={{ fontSize: 13.5, color: tk.ink2, marginTop: 4, lineHeight: 1.45 }}>{desc}</div>
 
           {/* Fee breakdown */}
-          <div className="bg-white rounded-2xl shadow-card border border-sand-100 p-4">
-            <p className="text-xs font-semibold text-ink-muted mb-3 uppercase tracking-wider">Fee Breakdown</p>
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-ink-muted">Item price</span>
-                <span className="font-medium text-ink">{formatCurrency(link.amount, link.country)}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-ink-muted">Escrow service fee</span>
-                <span className="font-medium text-ink">{formatCurrency(fees.commission, link.country)}</span>
-              </div>
-              <div className="flex justify-between text-sm pt-2 border-t border-sand-100">
-                <span className="font-semibold text-ink">Total</span>
-                <span className="font-display font-bold text-terra-500">{formatCurrency(fees.total, link.country)}</span>
-              </div>
-            </div>
-          </div>
+          <Card pad={16} style={{ marginTop: 16 }}>
+            <FeeBreakdown market={m} amount={amount} role="buyer" />
+          </Card>
 
-          {/* Escrow trust strip */}
-          <div className="bg-forest-50 border border-forest-100 rounded-2xl p-4">
-            <div className="flex items-start gap-3">
-              <div className="h-8 w-8 rounded-xl bg-forest-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-                <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4 text-forest-600">
-                  <path d="M12 2L3 6v5c0 4.375 2.708 8.458 7 9.583C14.292 19.458 17 15.375 17 11V6L12 2z" stroke="currentColor" strokeWidth="1.5" />
-                  <path d="M9 12l2 2 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-forest-700 mb-1">How escrow protects you</p>
-                <p className="text-xs text-forest-600/80 leading-relaxed">
-                  Your payment is held securely by TradeBridge — not the seller — until you confirm you've received your item. If anything goes wrong, raise a dispute and we'll help resolve it.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <Button
-            onClick={() => navigate(`/pay/${link.id}/checkout`)}
-            size="lg"
-            className="w-full"
+          {/* Escrow explainer */}
+          <button
+            onClick={() => setExplain(!explain)}
+            style={{
+              width: '100%', marginTop: 14, textAlign: 'left', cursor: 'pointer',
+              background: tk.tealSoft, border: 'none', borderRadius: 16, padding: 16,
+              WebkitTapHighlightColor: 'transparent',
+            }}
           >
-            Pay Securely with TradeBridge
-          </Button>
-
-          <p className="text-center text-[10px] text-ink-light">
-            Protected by TradeBridge escrow · {flag} {link.country === 'GH' ? 'Ghana' : 'Tanzania'}
-          </p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+              <TrustShield size={38} variant="lock" />
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 14.5, fontWeight: 600, color: tk.teal, letterSpacing: -0.2 }}>
+                  How escrow protects you
+                </div>
+                <div style={{ fontSize: 12.5, color: tk.teal, opacity: 0.8 }}>
+                  Your money is safe until you confirm
+                </div>
+              </div>
+              <span style={{
+                transform: explain ? 'rotate(90deg)' : 'none',
+                transition: 'transform .2s', color: tk.teal,
+              }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </span>
+            </div>
+            {explain && (
+              <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {[
+                  ['1', 'You pay into escrow', 'Your money goes to TradeBridge — not the seller — and is held securely.'],
+                  ['2', 'Seller delivers', 'They send your item or service knowing payment is guaranteed.'],
+                  ['3', 'You confirm & release', 'Happy? Release the funds. A problem? Raise a dispute and we mediate.'],
+                ].map(([n, t, d]) => (
+                  <div key={n} style={{ display: 'flex', gap: 11 }}>
+                    <span style={{
+                      width: 24, height: 24, borderRadius: 999,
+                      background: tk.teal, color: '#fff',
+                      fontSize: 12.5, fontWeight: 700, display: 'grid', placeItems: 'center', flexShrink: 0,
+                    }}>{n}</span>
+                    <div>
+                      <div style={{ fontSize: 13.5, fontWeight: 600, color: tk.ink }}>{t}</div>
+                      <div style={{ fontSize: 12.5, color: tk.ink2, lineHeight: 1.4, marginTop: 1 }}>{d}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </button>
+          <div style={{ height: 8 }} />
         </div>
       </div>
-    </AppShell>
-  )
+
+      {/* Footer */}
+      <div style={{
+        padding: '12px 18px',
+        paddingBottom: 'max(30px, calc(30px + env(safe-area-inset-bottom)))',
+        background: tk.cream,
+        borderTop: '1px solid ' + tk.line2,
+        boxShadow: '0 -8px 20px -12px rgba(16,32,30,0.12)',
+        flexShrink: 0,
+        display: 'flex', flexDirection: 'column', gap: 8,
+      }}>
+        <Button
+          variant="primary"
+          onClick={() => navigate('/pay/demo/checkout')}
+          iconRight={
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          }
+        >
+          Pay {m.symbol}{fmtMoney(amount + fee)} safely
+        </Button>
+        <div style={{ textAlign: 'center', fontSize: 12, color: tk.ink3 }}>
+          No account needed · Pay with mobile money
+        </div>
+      </div>
+    </div>
+  );
 }

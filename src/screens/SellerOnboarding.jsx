@@ -1,330 +1,208 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import AppShell from '../components/layout/AppShell'
-import Button from '../components/ui/Button'
-import { useApp } from '../context/AppContext'
-import { getCities, getProviders } from '../lib/locale'
-import { cn } from '../lib/cn'
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useApp } from '../context/AppContext';
+import { MARKETS, providerById } from '../data/mockData';
+import { tk, SANS } from '../lib/tokens';
+import { Wordmark } from '../components/ui/Brandmark';
+import { Field } from '../components/ui/Field';
+import { ProviderSelector } from '../components/ui/ProviderSelector';
+import Button from '../components/ui/Button';
 
-const ID_TYPES = ['National ID', 'Passport', 'Driver\'s License', 'Voter ID']
-
-const STEPS = [
-  { number: 1, label: 'Verify', sublabel: 'Confirm your phone number' },
-  { number: 2, label: 'Shop', sublabel: 'Your business details' },
-  { number: 3, label: 'Payout', sublabel: 'Identity & payout account' },
-]
+const STEPS = ['Your number', 'Your name', 'Link mobile money'];
 
 export default function SellerOnboarding() {
-  const navigate = useNavigate()
-  const { completeOnboarding } = useApp()
-  const [step, setStep] = useState(1)
-  const [otpSent, setOtpSent] = useState(false)
-  const [otpVerified, setOtpVerified] = useState(false)
-  const [loading, setLoading] = useState(false)
+  const navigate = useNavigate();
+  const { selectedMarket, completeOnboarding } = useApp();
+  const mk = selectedMarket || 'GH';
+  const m = MARKETS[mk];
 
-  const [form, setForm] = useState({
-    phone: '',
-    otp: '',
-    name: '',
-    shopName: '',
-    country: 'GH',
-    city: '',
-    idType: '',
-    idNumber: '',
-    payoutProvider: '',
-    payoutPhone: '',
-  })
+  const [step, setStep] = useState(0);
+  const [phone, setPhone] = useState('');
+  const [name, setName] = useState('');
+  const [biz, setBiz] = useState('');
+  const [prov, setProv] = useState(m.providers[0].id);
+  const [linking, setLinking] = useState(false);
+  const [linked, setLinked] = useState(false);
 
-  function update(key, value) {
-    setForm(f => ({ ...f, [key]: value }))
+  const provObj = providerById(mk, prov);
+
+  function doLink() {
+    setLinking(true);
+    setTimeout(() => { setLinking(false); setLinked(true); }, 1700);
   }
 
-  const cities = getCities(form.country)
-  const payoutProviders = getProviders(form.country)
-
-  async function sendOtp() {
-    if (!form.phone.trim()) return
-    setLoading(true)
-    await new Promise(r => setTimeout(r, 1000))
-    setOtpSent(true)
-    setLoading(false)
+  function finish() {
+    completeOnboarding({ phone, name, biz, provider: prov });
+    navigate('/seller');
   }
 
-  async function verifyOtp() {
-    if (!form.otp.trim()) return
-    setLoading(true)
-    await new Promise(r => setTimeout(r, 800))
-    setOtpVerified(true)
-    setLoading(false)
-  }
+  const ArrowRight = () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+      <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
 
-  function canProceed() {
-    if (step === 1) return otpVerified
-    if (step === 2) return form.shopName && form.city
-    if (step === 3) return form.idType && form.payoutProvider && form.payoutPhone.trim()
-    return false
-  }
-
-  function handleFinish() {
-    completeOnboarding({
-      phone: form.phone,
-      name: form.name || 'Seller',
-      shopName: form.shopName,
-      city: form.city,
-      country: form.country,
-      payoutProvider: payoutProviders.find(p => p.id === form.payoutProvider)?.name || form.payoutProvider,
-      payoutPhone: form.payoutPhone,
-      isSeller: true,
-    })
-    navigate('/seller')
-  }
+  const footer = step < 2 ? (
+    <Button
+      variant="teal"
+      disabled={step === 0 ? phone.length < 6 : name.length < 2}
+      onClick={() => setStep(step + 1)}
+      iconRight={<ArrowRight />}
+    >
+      Continue
+    </Button>
+  ) : (
+    <Button
+      variant={linked ? 'primary' : 'teal'}
+      disabled={!linked}
+      onClick={finish}
+      iconRight={linked ? <ArrowRight /> : null}
+    >
+      {linked ? 'Go to dashboard' : 'Link an account to continue'}
+    </Button>
+  );
 
   return (
-    <AppShell noNav>
-      <div className="px-4 pt-6 pb-4">
-        <button
-          onClick={() => step > 1 ? setStep(s => s - 1) : navigate(-1)}
-          className="text-ink-muted mb-4 hover:text-ink"
-        >
-          <svg viewBox="0 0 20 20" fill="none" className="h-5 w-5">
-            <path d="M12.5 4L7 10l5.5 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-
-        {/* Progress bar */}
-        <div className="flex items-center gap-1 mb-5">
-          {STEPS.map(s => (
-            <div
-              key={s.number}
-              className={cn(
-                'flex-1 h-1.5 rounded-full transition-all duration-300',
-                step >= s.number ? 'bg-terra-500' : 'bg-sand-200'
-              )}
-            />
+    <div style={{ minHeight: '100dvh', background: tk.cream, fontFamily: SANS, maxWidth: 430, margin: '0 auto', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ flex: 1, padding: '18px 18px 8px', overflowY: 'auto' }}>
+        {/* progress bar */}
+        <div style={{ display: 'flex', gap: 6, marginBottom: 22 }}>
+          {STEPS.map((_, i) => (
+            <div key={i} style={{
+              flex: 1, height: 4, borderRadius: 2,
+              background: i <= step ? tk.teal : tk.line,
+              transition: 'background .3s',
+            }} />
           ))}
         </div>
 
-        <p className="text-xs text-terra-500 font-semibold font-display uppercase tracking-wider">
-          Step {step} of {STEPS.length}
-        </p>
-        <h1 className="font-display font-bold text-2xl text-ink mt-1">{STEPS[step - 1].label}</h1>
-        <p className="text-ink-muted text-sm">{STEPS[step - 1].sublabel}</p>
-      </div>
+        <Wordmark size={19} />
 
-      <div className="px-4 pb-10">
-        {/* Step 1: Phone */}
-        {step === 1 && (
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-ink mb-2">Your mobile number</label>
-              <div className="flex gap-2">
-                <select
-                  value={form.country}
-                  onChange={e => update('country', e.target.value)}
-                  className="h-12 px-3 rounded-xl border border-sand-200 bg-white text-ink text-sm outline-none focus:border-terra-400 w-24 flex-shrink-0"
-                >
-                  <option value="GH">🇬🇭 +233</option>
-                  <option value="TZ">🇹🇿 +255</option>
-                </select>
-                <input
-                  type="tel"
-                  placeholder={form.country === 'GH' ? '50 123 4567' : '71 234 5678'}
-                  value={form.phone}
-                  onChange={e => update('phone', e.target.value)}
-                  disabled={otpSent}
-                  className="flex-1 h-12 px-4 rounded-xl border border-sand-200 bg-white text-ink text-sm outline-none focus:border-terra-400 focus:ring-2 focus:ring-terra-100 disabled:opacity-60"
-                />
-              </div>
-            </div>
-
-            {!otpSent ? (
-              <Button onClick={sendOtp} loading={loading} size="lg" className="w-full" disabled={!form.phone.trim()}>
-                Send OTP
-              </Button>
-            ) : !otpVerified ? (
-              <>
-                <div className="bg-forest-50 border border-forest-100 rounded-xl p-3 text-sm text-forest-700">
-                  ✓ Code sent to {form.phone}. Use <strong>1234</strong> to continue (mock).
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-ink mb-2">Enter OTP</label>
-                  <input
-                    type="text"
-                    placeholder="4-digit code"
-                    maxLength={4}
-                    value={form.otp}
-                    onChange={e => update('otp', e.target.value)}
-                    className="w-full h-12 px-4 rounded-xl border border-sand-200 bg-white text-ink text-sm outline-none focus:border-terra-400 focus:ring-2 focus:ring-terra-100 text-center tracking-widest text-lg font-bold"
-                  />
-                </div>
-                <Button onClick={verifyOtp} loading={loading} size="lg" className="w-full" disabled={form.otp.length < 4}>
-                  Verify OTP
-                </Button>
-              </>
-            ) : (
-              <div className="bg-forest-50 border border-forest-100 rounded-xl p-3 flex items-center gap-2">
-                <span className="text-forest-600 text-lg">✓</span>
-                <p className="text-sm text-forest-700 font-medium">Number verified!</p>
-              </div>
-            )}
+        <div style={{ marginTop: 18, marginBottom: 22 }}>
+          <div style={{ fontSize: 25, fontWeight: 600, letterSpacing: -0.7, color: tk.ink, lineHeight: 1.15 }}>
+            {step === 0 ? 'Create your seller account'
+              : step === 1 ? "What's your name?"
+              : 'Link mobile money'}
           </div>
-        )}
-
-        {/* Step 2: Shop info */}
-        {step === 2 && (
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-ink mb-2">Your name</label>
-              <input
-                type="text"
-                placeholder="e.g. Ama Asante"
-                value={form.name}
-                onChange={e => update('name', e.target.value)}
-                className="w-full h-12 px-4 rounded-xl border border-sand-200 bg-white text-ink text-sm outline-none focus:border-terra-400 focus:ring-2 focus:ring-terra-100"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-ink mb-2">Shop / Business Name</label>
-              <input
-                type="text"
-                placeholder="e.g. Ama's African Treasures"
-                value={form.shopName}
-                onChange={e => update('shopName', e.target.value)}
-                className="w-full h-12 px-4 rounded-xl border border-sand-200 bg-white text-ink text-sm outline-none focus:border-terra-400 focus:ring-2 focus:ring-terra-100"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-ink mb-2">Country</label>
-              <div className="flex gap-3">
-                {[{ code: 'GH', label: '🇬🇭 Ghana' }, { code: 'TZ', label: '🇹🇿 Tanzania' }].map(c => (
-                  <button
-                    key={c.code}
-                    onClick={() => { update('country', c.code); update('city', '') }}
-                    className={cn(
-                      'flex-1 py-3 rounded-xl border-2 text-sm font-medium transition-all',
-                      form.country === c.code ? 'border-terra-400 bg-terra-50 text-terra-700' : 'border-sand-200 bg-white text-ink-muted'
-                    )}
-                  >
-                    {c.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-ink mb-2">City</label>
-              <select
-                value={form.city}
-                onChange={e => update('city', e.target.value)}
-                className="w-full h-12 px-4 rounded-xl border border-sand-200 bg-white text-ink text-sm outline-none focus:border-terra-400"
-              >
-                <option value="">Select your city</option>
-                {cities.map(c => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </div>
+          <div style={{ fontSize: 14.5, color: tk.ink2, marginTop: 7, lineHeight: 1.4 }}>
+            {step === 0 ? 'Takes under a minute. No bank account, no card terminal — just your phone.'
+              : step === 1 ? 'This is shown to buyers on your payment links.'
+              : `Released funds are paid here. Choose your provider in ${m.country}.`}
           </div>
-        )}
-
-        {/* Step 3: Identity + Payout */}
-        {step === 3 && (
-          <div className="space-y-5">
-            <div className="bg-terra-50 border border-terra-100 rounded-2xl p-4">
-              <p className="text-sm font-semibold text-terra-700 font-display">Why we ask for this</p>
-              <p className="text-xs text-terra-600 mt-1 leading-relaxed">
-                ID verification builds trust with buyers and is required for escrow payouts. Your information is stored securely.
-              </p>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-ink mb-2">ID Type</label>
-              <div className="space-y-2">
-                {ID_TYPES.map(type => (
-                  <button
-                    key={type}
-                    onClick={() => update('idType', type)}
-                    className={cn(
-                      'w-full flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all',
-                      form.idType === type ? 'border-terra-400 bg-terra-50' : 'border-sand-200 bg-white'
-                    )}
-                  >
-                    <div className={cn(
-                      'h-5 w-5 rounded-full border-2 flex items-center justify-center flex-shrink-0',
-                      form.idType === type ? 'border-terra-500 bg-terra-500' : 'border-sand-300'
-                    )}>
-                      {form.idType === type && <div className="h-2 w-2 rounded-full bg-white" />}
-                    </div>
-                    <span className={cn('text-sm font-medium', form.idType === type ? 'text-terra-700' : 'text-ink')}>{type}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="border-t border-sand-100 pt-4">
-              <p className="text-sm font-semibold text-ink mb-1">Payout Account</p>
-              <p className="text-xs text-ink-muted mb-3">Where should we send your released funds?</p>
-
-              <div className="space-y-2 mb-3">
-                {payoutProviders.map(provider => (
-                  <button
-                    key={provider.id}
-                    onClick={() => update('payoutProvider', provider.id)}
-                    className={cn(
-                      'w-full flex items-center gap-3 p-3.5 rounded-xl border-2 text-left transition-all',
-                      form.payoutProvider === provider.id
-                        ? 'border-terra-400 bg-terra-50'
-                        : 'border-sand-200 bg-white'
-                    )}
-                  >
-                    <span className="text-xl">{provider.logo}</span>
-                    <span className={cn('text-sm font-medium', form.payoutProvider === provider.id ? 'text-terra-700' : 'text-ink')}>
-                      {provider.name}
-                    </span>
-                    <div className={cn(
-                      'ml-auto h-5 w-5 rounded-full border-2 flex items-center justify-center flex-shrink-0',
-                      form.payoutProvider === provider.id ? 'border-terra-500 bg-terra-500' : 'border-sand-300'
-                    )}>
-                      {form.payoutProvider === provider.id && <div className="h-2 w-2 rounded-full bg-white" />}
-                    </div>
-                  </button>
-                ))}
-              </div>
-
-              <input
-                type="tel"
-                placeholder={form.country === 'GH' ? 'Payout number: +233 XX XXX XXXX' : 'Payout number: +255 7X XXX XXXX'}
-                value={form.payoutPhone}
-                onChange={e => update('payoutPhone', e.target.value)}
-                className="w-full h-12 px-4 rounded-xl border border-sand-200 bg-white text-ink text-sm outline-none focus:border-terra-400 focus:ring-2 focus:ring-terra-100"
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Navigation */}
-        <div className="mt-8">
-          {step < 3 ? (
-            <Button
-              onClick={() => setStep(s => s + 1)}
-              size="lg"
-              className="w-full"
-              disabled={!canProceed()}
-            >
-              Continue
-            </Button>
-          ) : (
-            <Button
-              onClick={handleFinish}
-              size="lg"
-              className="w-full"
-              disabled={!canProceed()}
-            >
-              Start Receiving Payments
-            </Button>
-          )}
         </div>
+
+        {step === 0 && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div>
+              <div style={{ fontSize: 13, fontWeight: 600, color: tk.ink2, marginBottom: 7 }}>Country</div>
+              <div style={{ display: 'flex', gap: 10 }}>
+                {['GH', 'TZ'].map(c => {
+                  const sel = mk === c;
+                  return (
+                    <div key={c} style={{
+                      flex: 1, display: 'flex', alignItems: 'center', gap: 9,
+                      padding: '13px 14px', borderRadius: 14,
+                      border: '1.5px solid ' + (sel ? tk.teal : tk.line),
+                      background: sel ? tk.tealSoft : tk.paper,
+                    }}>
+                      <span style={{ fontSize: 22 }}>{MARKETS[c].flag}</span>
+                      <div>
+                        <div style={{ fontWeight: 600, fontSize: 14.5, color: tk.ink }}>{MARKETS[c].country}</div>
+                        <div style={{ fontSize: 11.5, color: tk.ink3, fontFamily: '"Geist Mono", monospace' }}>
+                          {MARKETS[c].dial} · {MARKETS[c].code}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            <Field
+              label="Phone number"
+              prefix={m.dial}
+              value={phone}
+              onChange={setPhone}
+              placeholder={m.seller.phone}
+              inputMode="tel"
+              mono
+              hint="We'll send a one-time code to verify."
+            />
+          </div>
+        )}
+
+        {step === 1 && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <Field label="Full name" value={name} onChange={setName} placeholder={m.seller.name} autoFocus />
+            <Field
+              label="Business / shop name (optional)"
+              value={biz}
+              onChange={setBiz}
+              placeholder={m.seller.biz}
+              hint="Buyers see this name and a verification badge at checkout."
+            />
+          </div>
+        )}
+
+        {step === 2 && (
+          <div>
+            <ProviderSelector
+              providers={m.providers}
+              value={prov}
+              onChange={(v) => { setProv(v); setLinked(false); }}
+            />
+            <div style={{ marginTop: 16 }}>
+              {!linked ? (
+                <Button
+                  variant="soft" size="md" loading={linking} disabled={linking}
+                  onClick={doLink}
+                  icon={!linking ? (
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                      <rect x="7" y="2.5" width="10" height="19" rx="2.5" stroke="currentColor" strokeWidth="2"/>
+                      <path d="M11 18.5h2" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                    </svg>
+                  ) : null}
+                >
+                  {linking ? 'Confirm on your phone…' : `Link ${provObj.name}`}
+                </Button>
+              ) : (
+                <div style={{
+                  display: 'flex', alignItems: 'center', gap: 10,
+                  background: tk.successSoft, color: '#13643F',
+                  padding: '13px 15px', borderRadius: 14, fontSize: 14.5, fontWeight: 600,
+                }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                    <path d="M5 13l4 4 10-11" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                  {provObj.name} linked · {m.dial} {phone || m.seller.phone}
+                </div>
+              )}
+            </div>
+            <div style={{
+              display: 'flex', gap: 9, marginTop: 18, padding: '12px 14px',
+              background: tk.tealSoft, borderRadius: 14,
+            }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style={{ color: tk.teal, flexShrink: 0, marginTop: 1 }}>
+                <path d="M12 2.5l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10v-6z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/>
+              </svg>
+              <div style={{ fontSize: 12.5, color: tk.teal, lineHeight: 1.45 }}>
+                Buyers pay into <strong>escrow</strong>, not directly to you. Funds release here only after the buyer confirms.
+              </div>
+            </div>
+          </div>
+        )}
       </div>
-    </AppShell>
-  )
+
+      {/* sticky footer */}
+      <div style={{
+        padding: '12px 18px',
+        paddingBottom: 'max(30px, calc(30px + env(safe-area-inset-bottom)))',
+        background: tk.cream,
+        borderTop: '1px solid ' + tk.line2,
+        boxShadow: '0 -8px 20px -12px rgba(16,32,30,0.12)',
+        flexShrink: 0,
+      }}>
+        {footer}
+      </div>
+    </div>
+  );
 }
